@@ -1,0 +1,104 @@
+import { Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, useFonts } from "@expo-google-fonts/nunito";
+import { QueryClient, QueryClientProvider, focusManager } from "@tanstack/react-query";
+import { Stack } from "expo-router";
+import * as ScreenOrientation from "expo-screen-orientation";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+import { AppState, View } from "react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { Message } from "@/components/ui";
+import { ApiError } from "@/lib/api";
+import { SessionProvider, useSession } from "@/lib/session";
+import { C, F } from "@/lib/theme";
+
+void SplashScreen.preventAutoHideAsync();
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 20_000,
+      // Retrying a refusal (403, 404…) only delays the message.
+      retry: (count, e) => count < 2 && (!(e instanceof ApiError) || e.status === 0 || e.status >= 500),
+    },
+  },
+});
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold });
+  useEffect(() => {
+    // Only the live class may turn sideways.
+    void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+    const sub = AppState.addEventListener("change", (state) => focusManager.setFocused(state === "active"));
+    return () => sub.remove();
+  }, []);
+  if (!fontsLoaded && !fontError) return null;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <SafeAreaProvider>
+        <SessionProvider>
+          <Screens />
+        </SessionProvider>
+      </SafeAreaProvider>
+    </QueryClientProvider>
+  );
+}
+
+function Screens() {
+  const { status, user, retry } = useSession();
+  useEffect(() => {
+    if (status !== "loading") void SplashScreen.hideAsync();
+  }, [status]);
+
+  if (status === "loading") return null;
+  if (status === "offline") {
+    return (
+      <View style={{ flex: 1, backgroundColor: C.bg }}>
+        <Message
+          icon="cloud-offline"
+          title="Can't reach Little Champ"
+          text="Check your internet connection and try again."
+          action={{ label: "Try again", onPress: retry }}
+        />
+      </View>
+    );
+  }
+  const ready = Boolean(user?.profileComplete);
+  return (
+    <>
+      <StatusBar style="dark" />
+      <Stack
+        screenOptions={{
+          contentStyle: { backgroundColor: C.bg },
+          headerTitleStyle: { fontFamily: F.extra, color: C.ink },
+          headerStyle: { backgroundColor: C.bg },
+          headerShadowVisible: false,
+          headerTintColor: C.brandDark,
+          headerBackButtonDisplayMode: "minimal",
+        }}
+      >
+        <Stack.Protected guard={ready}>
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="class/[id]" options={{ headerShown: false, gestureEnabled: false, contentStyle: { backgroundColor: C.room } }} />
+          <Stack.Screen name="video" options={{ title: "Video" }} />
+          <Stack.Screen name="chapter/[id]" options={{ title: "Chapter" }} />
+          <Stack.Screen name="feedback" options={{ title: "Share feedback" }} />
+          <Stack.Screen name="doubts" options={{ title: "Ask a doubt" }} />
+          <Stack.Screen name="notices" options={{ title: "Notices" }} />
+          <Stack.Screen name="meetings" options={{ title: "Parent-teacher meeting" }} />
+          <Stack.Screen name="leaderboard" options={{ title: "Leaderboard" }} />
+          <Stack.Screen name="test/[id]" options={{ title: "Test" }} />
+          <Stack.Screen name="attempt/[id]" options={{ headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="result/[id]" options={{ title: "Your result" }} />
+          <Stack.Screen name="course/[slug]" options={{ title: "Program" }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!user}>
+          <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={Boolean(user) && !ready}>
+          <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        </Stack.Protected>
+      </Stack>
+    </>
+  );
+}
