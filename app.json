@@ -30,7 +30,7 @@
         "android.permission.NFC",
         "android.permission.DUMP"
       ],
-      "versionCode": 2
+      "versionCode": 3
     },
     "web": {
       "favicon": "./assets/favicon.png"
