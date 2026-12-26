@@ -33,10 +33,12 @@ module.exports = function withReleaseSigning(config) {
     if (src.includes(MARK)) return cfg;
     src = src.replace(/^android \{/m, `${LOADER}\nandroid {`);
     src = src.replace(/(signingConfigs \{\n\s*debug \{[\s\S]*?\n\s{8}\})/, `$1${RELEASE_CONFIG}`);
+    // Only the release build type: debug builds keep the debug key.
     src = src.replace(
-      /(release \{[\s\S]*?)signingConfig signingConfigs\.debug/,
+      /(buildTypes \{\n\s*debug \{[\s\S]*?\n\s{8}\}\n\s*release \{[\s\S]*?)signingConfig signingConfigs\.debug/,
       "$1signingConfig lcjSigningFile.exists() ? signingConfigs.release : signingConfigs.debug",
     );
+    if (!src.includes("signingConfig lcjSigningFile.exists()")) throw new Error("withReleaseSigning: build.gradle layout changed");
     cfg.modResults.contents = src;
     return cfg;
   });

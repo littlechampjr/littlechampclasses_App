@@ -116,14 +116,14 @@ export function ChallengeCard({ challenge }: { challenge: Challenge | null }) {
   );
 }
 
-function Poster({ video, style, iconSize }: { video: FunVideo; style: object; iconSize: number }) {
+function Poster({ video, style, iconSize, playSize = 44 }: { video: FunVideo; style: object; iconSize: number; playSize?: number }) {
   const { colors, icon } = subjectStyle(video.subject);
   return (
     <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[style, { overflow: "hidden" }]}>
       <Icon name={icon} size={iconSize} color="rgba(255,255,255,0.2)" style={{ position: "absolute", right: -10, bottom: -10 }} />
       {video.thumbnailUrl ? <Image source={video.thumbnailUrl} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-      <View style={s.play}>
-        <Icon name="play" size={20} color={C.brandDark} style={{ marginLeft: 3 }} />
+      <View style={[s.play, { width: playSize, height: playSize, borderRadius: playSize / 2 }]}>
+        <Icon name="play" size={playSize * 0.45} color={C.brandDark} style={{ marginLeft: 3 }} />
       </View>
     </LinearGradient>
   );
@@ -172,7 +172,7 @@ export function WonderRow({ video }: { video: FunVideo }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`Play ${video.title}`} style={({ pressed }) => pressed && { opacity: 0.85 }} onPress={() => playFunVideo(video)}>
       <Card style={s.row}>
-        <Poster video={video} style={s.rowThumb} iconSize={50} />
+        <Poster video={video} style={s.rowThumb} iconSize={50} playSize={30} />
         <View style={{ flex: 1, gap: 2 }}>
           <T v="strong" numberOfLines={2}>
             {video.title}

@@ -227,7 +227,11 @@ function Bars({ days, goal }: { days: ReportCard["learningTime"]["byDay"]; goal:
   const top = Math.max(goal * 1.5, ...days.map((d) => d.minutes), 1);
   return (
     <View style={s.bars} accessibilityLabel={days.map((d) => `${d.weekdayShort} ${d.minutes} minutes`).join(", ")}>
-      <View style={[s.goalLine, { bottom: 20 + (goal / top) * 100 }]} />
+      <View style={[s.goalLine, { bottom: 20 + (goal / top) * 100 }]}>
+        <T v="small" color="#DB2777" style={s.goalLabel}>
+          Goal {goal} min
+        </T>
+      </View>
       {days.map((d) => (
         <View key={d.ymd} style={s.barCol}>
           <T v="small" style={{ fontSize: 10 }}>
@@ -271,6 +275,7 @@ const s = StyleSheet.create({
   barCol: { alignItems: "center", gap: 4, flex: 1 },
   bar: { width: 18, borderRadius: 6 },
   goalLine: { position: "absolute", left: 0, right: 0, borderTopWidth: 1, borderStyle: "dashed", borderColor: "#DB2777" },
+  goalLabel: { position: "absolute", right: 0, top: -17, fontSize: 10 },
   chips: { flexDirection: "row", gap: 10 },
   fact: { flex: 1, alignItems: "center", gap: 2, backgroundColor: "#FEF4E2", borderRadius: 14, padding: 10 },
 });
