@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { RatingStars } from "@/components/ClassCard";
 import { Button, Icon, Loading, Message, T, type IconName } from "@/components/ui";
 import { ApiError, api, errorText, serverNow } from "@/lib/api";
+import { useClassStatuses } from "@/lib/queries";
 import { useSession } from "@/lib/session";
 import { C, N, subjectStyle } from "@/lib/theme";
 import { Stage } from "@/live/Stage";
@@ -200,7 +201,10 @@ function Tip({ icon, text }: { icon: IconName; text: string }) {
   );
 }
 
-function Ended({ id, title, canRate }: { id: string; title: string; canRate: boolean }) {
+function Ended({ id, title, canRate: joinedNow }: { id: string; title: string; canRate: boolean }) {
+  // The server remembers attendance and the rating, so they still show when the class is reopened later.
+  const status = useClassStatuses([id]).data?.[id];
+  const canRate = joinedNow || Boolean(status?.attended);
   return (
     <DarkScreen>
       <View style={[s.lobbyIcon, { backgroundColor: C.green }]}>
@@ -217,7 +221,7 @@ function Ended({ id, title, canRate }: { id: string; title: string; canRate: boo
           <T v="strong" color="#fff" style={{ textAlign: "center" }}>
             How was your class?
           </T>
-          <RatingStars sessionId={id} value={null} size={34} color={N.muted} />
+          <RatingStars key={status?.rating ?? "none"} sessionId={id} value={status?.rating ?? null} size={34} color={N.muted} />
         </View>
       ) : null}
       <T v="small" color={N.muted} style={{ textAlign: "center" }}>
