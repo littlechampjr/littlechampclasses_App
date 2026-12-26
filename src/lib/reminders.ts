@@ -1,7 +1,7 @@
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
 import { router, type Href } from "expo-router";
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "./storage";
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import type { ClassSession, Streak } from "./types";
@@ -13,6 +13,8 @@ const PREF_KEY = "lcj_reminders_off";
 const CLASS_PREFIX = "class-";
 const STREAK_ID = "streak-today";
 const LEAD_MIN = 15;
+/** Local notifications exist only on phones; the browser preview skips them. */
+const supported = Platform.OS !== "web";
 /** Evening nudge for a child who has not learned yet today. */
 const STREAK_HOUR = 18;
 
@@ -59,7 +61,7 @@ const at = (date: Date) => ({ type: Notifications.SchedulableTriggerInputTypes.D
 
 /** Replaces the class reminders with ones for these classes (the next week of the timetable). */
 export async function syncClassReminders(sessions: ClassSession[]) {
-  if (!(await remindersEnabled()) || !(await allowed(sessions.length > 0))) return;
+  if (!supported || !(await remindersEnabled()) || !(await allowed(sessions.length > 0))) return;
   const now = Date.now();
   const wanted = new Map<string, { date: Date; title: string; body: string; url: Href }>();
   for (const s of sessions) {
@@ -99,6 +101,7 @@ export async function syncClassReminders(sessions: ClassSession[]) {
 
 /** One evening reminder today, only while today's learning is not done. */
 export async function syncStreakReminder(streak: Streak) {
+  if (!supported) return;
   await cancelWhere((id) => id === STREAK_ID);
   if (streak.activeToday || !(await remindersEnabled()) || !(await allowed(false))) return;
   const when = new Date();
@@ -116,6 +119,7 @@ export async function syncStreakReminder(streak: Streak) {
 }
 
 export async function setRemindersEnabled(on: boolean) {
+  if (!supported) return false;
   if (on) {
     await SecureStore.deleteItemAsync(PREF_KEY);
     return allowed(true);
@@ -126,8 +130,9 @@ export async function setRemindersEnabled(on: boolean) {
 }
 
 export function useRemindersEnabled() {
-  const [on, setOn] = useState<boolean | null>(null);
+  const [on, setOn] = useState<boolean | null>(supported ? null : false);
   useEffect(() => {
+    if (!supported) return;
     void Promise.all([remindersEnabled(), Notifications.getPermissionsAsync()]).then(([pref, perm]) => setOn(pref && perm.granted));
   }, []);
   return [on, setOn] as const;
@@ -136,7 +141,7 @@ export function useRemindersEnabled() {
 /** Opens the screen a tapped reminder points to, also when the tap launched the app. */
 export function useReminderTaps(ready: boolean) {
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !supported) return;
     const open = (response: Notifications.NotificationResponse | null) => {
       const url = response?.notification.request.content.data?.url;
       if (typeof url === "string" && url.startsWith("/")) router.push(url as Href);

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "./storage";
 import { createContext, use, useCallback, useEffect, useMemo, useState, type PropsWithChildren } from "react";
 import { ApiError, api, configureApi } from "./api";
 import type { User } from "./types";
