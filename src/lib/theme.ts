@@ -22,6 +22,19 @@ export const C = {
   roomMuted: "#A3A6C2",
 } as const;
 
+/** The dark "classroom" accent used for live-class moments; the rest of the app stays light. */
+export const N = {
+  bg: "#0B1020",
+  bg2: "#141B36",
+  glass: "rgba(255,255,255,0.07)",
+  glassStrong: "rgba(255,255,255,0.12)",
+  line: "rgba(255,255,255,0.12)",
+  text: "#FFFFFF",
+  muted: "#A8B0C8",
+  accent: "#FB923C",
+  gradient: ["#0B1020", "#18153A", "#2A1A2E"] as [string, string, string],
+} as const;
+
 export const F = {
   semi: "Nunito_600SemiBold",
   bold: "Nunito_700Bold",

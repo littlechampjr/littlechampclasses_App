@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { BiteTile, ChallengeCard, StreakCard, WonderHero, WonderRow } from "@/components/fun";
-import { Card, Icon, Loading, Message, T } from "@/components/ui";
+import { Card, Icon, Message, Skeleton, T } from "@/components/ui";
 import { errorText } from "@/lib/api";
 import { useFunZone } from "@/lib/queries";
 import { C } from "@/lib/theme";
@@ -13,7 +13,20 @@ const dayLabel = (ymd: string) =>
 export default function FunZone() {
   const zone = useFunZone();
 
-  if (zone.isPending) return <Loading />;
+  if (zone.isPending) {
+    return (
+      <SafeAreaView edges={["top"]} style={[s.page, { flex: 1 }]}>
+        <Skeleton height={32} width="45%" radius={8} />
+        <Skeleton height={110} radius={20} />
+        <Skeleton height={170} radius={20} />
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} height={170} width={116} radius={16} />
+          ))}
+        </View>
+      </SafeAreaView>
+    );
+  }
   if (zone.isError) {
     return <Message icon="cloud-offline" title="Could not open the Fun Zone" text={errorText(zone.error)} action={{ label: "Try again", onPress: () => void zone.refetch() }} />;
   }

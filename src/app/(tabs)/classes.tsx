@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ClassCard } from "@/components/ClassCard";
-import { Chip, Icon, Loading, Message, T } from "@/components/ui";
+import { Chip, Icon, Message, Skeleton, T } from "@/components/ui";
 import { errorText } from "@/lib/api";
 import { useClassStatuses, useDashboard, useWeek } from "@/lib/queries";
 import { C } from "@/lib/theme";
@@ -13,11 +13,15 @@ export default function Classes() {
   const [pickedBatch, setPickedBatch] = useState<string | null>(null);
   const [weekOffset, setWeekOffset] = useState(0);
   const [pickedDay, setPickedDay] = useState<string | null>(null);
+  const [subject, setSubject] = useState<string | null>(null);
 
   const batchId = pickedBatch ?? dashboard.data?.selectedBatchId ?? null;
   const week = useWeek(batchId, weekOffset);
-  const days = week.data?.days ?? [];
-  const statuses = useClassStatuses(days.flatMap((d) => d.sessions.map((s) => s.id)));
+  const allDays = week.data?.days ?? [];
+  const subjects = [...new Set(allDays.flatMap((d) => d.sessions.map((x) => x.subject)))];
+  const pick = subject && subjects.includes(subject) ? subject : null;
+  const days = pick ? allDays.map((d) => ({ ...d, sessions: d.sessions.filter((x) => x.subject === pick) })) : allDays;
+  const statuses = useClassStatuses(allDays.flatMap((d) => d.sessions.map((s) => s.id)));
   const day =
     days.find((d) => d.ymd === pickedDay) ??
     days.find((d) => d.relativeLabel === "Today") ??
@@ -29,7 +33,16 @@ export default function Classes() {
     setPickedDay(null);
   };
 
-  if (dashboard.isPending) return <Loading />;
+  if (dashboard.isPending) {
+    return (
+      <SafeAreaView edges={["top"]} style={{ flex: 1, padding: 20, gap: 14 }}>
+        <Skeleton height={30} width="50%" radius={8} />
+        <Skeleton height={64} radius={14} />
+        <Skeleton height={230} radius={20} />
+        <Skeleton height={230} radius={20} />
+      </SafeAreaView>
+    );
+  }
   if (dashboard.isError) {
     return (
       <Message icon="cloud-offline" title="Could not load your classes" text={errorText(dashboard.error)} action={{ label: "Try again", onPress: () => void dashboard.refetch() }} />
@@ -78,6 +91,14 @@ export default function Classes() {
             <Icon name="chevron-forward" size={20} color={C.brandDark} />
           </Pressable>
         </View>
+        {subjects.length > 1 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={s.bleedContent}>
+            <Chip label="All subjects" selected={pick === null} onPress={() => setSubject(null)} />
+            {subjects.map((x) => (
+              <Chip key={x} label={x} selected={pick === x} onPress={() => setSubject(pick === x ? null : x)} />
+            ))}
+          </ScrollView>
+        ) : null}
         <View style={s.days}>
           {days.map((d) => {
             const selected = d.ymd === day?.ymd;
@@ -117,13 +138,20 @@ export default function Classes() {
         }
       >
         {week.isPending ? (
-          <Loading />
+          <View style={{ gap: 16 }}>
+            <Skeleton height={230} radius={20} />
+            <Skeleton height={230} radius={20} />
+          </View>
         ) : week.isError ? (
           <Message icon="cloud-offline" title="Could not load this week" text={errorText(week.error)} action={{ label: "Try again", onPress: () => void week.refetch() }} />
         ) : day && day.sessions.length > 0 ? (
           day.sessions.map((x) => <ClassCard key={x.id} session={x} status={statuses.data?.[x.id]} />)
         ) : (
-          <Message icon="sunny" title="No class on this day" text="Days with a dot have a class." />
+          <Message
+            icon="sunny"
+            title={pick ? `No ${pick} class on this day` : "No class on this day"}
+            text="Days with a dot have a class."
+          />
         )}
       </ScrollView>
     </SafeAreaView>
@@ -137,5 +165,7 @@ const s = StyleSheet.create({
   days: { flexDirection: "row", gap: 4 },
   day: { flex: 1, alignItems: "center", paddingVertical: 8, borderRadius: 14, gap: 2 },
   dot: { width: 6, height: 6, borderRadius: 3 },
+  bleed: { marginHorizontal: -20, flexGrow: 0 },
+  bleedContent: { gap: 8, paddingHorizontal: 20 },
   list: { padding: 20, paddingTop: 4, gap: 16, flexGrow: 1 },
 });

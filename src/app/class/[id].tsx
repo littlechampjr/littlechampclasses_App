@@ -1,3 +1,4 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { AudioSession, LiveKitRoom, useConnectionState } from "@livekit/react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { router, useLocalSearchParams } from "expo-router";
@@ -9,10 +10,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, BackHandler, KeyboardAvoidingView, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RatingStars } from "@/components/ClassCard";
-import { Button, Icon, Loading, Message, T } from "@/components/ui";
+import { Button, Icon, Loading, Message, T, type IconName } from "@/components/ui";
 import { ApiError, api, errorText, serverNow } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { C } from "@/lib/theme";
+import { C, N, subjectStyle } from "@/lib/theme";
 import { Stage } from "@/live/Stage";
 import { Chat, LeaderboardPanel, People, PollPanel, ResultPanel } from "@/live/panels";
 import type { JoinResponse } from "@/live/types";
@@ -129,6 +130,15 @@ function Light({ children }: { children: React.ReactNode }) {
   return <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>{children}</SafeAreaView>;
 }
 
+function DarkScreen({ children }: { children: React.ReactNode }) {
+  return (
+    <LinearGradient colors={N.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
+      <StatusBar style="light" />
+      <SafeAreaView style={s.lobby}>{children}</SafeAreaView>
+    </LinearGradient>
+  );
+}
+
 function Lobby({ join }: { join: JoinResponse }) {
   useKeepAwake();
   const [now, setNow] = useState(serverNow());
@@ -137,55 +147,84 @@ function Lobby({ join }: { join: JoinResponse }) {
     return () => clearInterval(t);
   }, []);
   const left = Math.max(0, Math.round((Date.parse(join.session.startsAt) - now) / 1000));
+  const { colors, icon } = subjectStyle(join.session.subject);
   return (
-    <SafeAreaView style={s.lobby}>
-      <View style={s.lobbyIcon}>
-        <Icon name="videocam" size={40} color="#fff" />
+    <DarkScreen>
+      <View style={s.pill}>
+        <View style={s.pulseDot} />
+        <T v="small" color={N.accent} style={{ fontSize: 11, letterSpacing: 1 }}>
+          WAITING ROOM
+        </T>
       </View>
-      <T v="small" color={C.brandDark}>
+      <LinearGradient colors={colors} style={s.lobbyIcon}>
+        <Icon name={icon} size={40} color="#fff" />
+      </LinearGradient>
+      <T v="small" color={N.muted}>
         {join.session.subject}
+        {join.session.teacherName ? ` · with ${join.session.teacherName}` : ""}
       </T>
-      <T v="title" style={{ textAlign: "center" }}>
+      <T v="title" color="#fff" style={{ textAlign: "center" }}>
         {join.session.title}
       </T>
-      {join.session.teacherName ? <T v="small">with {join.session.teacherName}</T> : null}
       <View style={s.countdown}>
-        <T v="heading" color={C.brandDark} style={{ textAlign: "center" }}>
+        <T v="small" color={N.muted} style={{ textAlign: "center", letterSpacing: 1, fontSize: 12 }}>
+          {left > 0 ? "CLASS STARTS IN" : "ALMOST THERE"}
+        </T>
+        <T v="title" color="#fff" style={{ textAlign: "center", fontSize: 34, lineHeight: 42 }}>
           {left > 0
-            ? `Starts in ${left >= 3600 ? `${Math.floor(left / 3600)}h ` : ""}${Math.floor((left % 3600) / 60)}:${String(left % 60).padStart(2, "0")}`
+            ? `${left >= 3600 ? `${Math.floor(left / 3600)}h ` : ""}${Math.floor((left % 3600) / 60)}:${String(left % 60).padStart(2, "0")}`
             : "Waiting for your teacher"}
         </T>
-        <T v="small" style={{ textAlign: "center" }}>
+        <T v="small" color={N.muted} style={{ textAlign: "center" }}>
           Stay here. The class opens by itself when your teacher starts.
         </T>
       </View>
-      <Button title="Go back" kind="outline" onPress={leave} />
-    </SafeAreaView>
+      <View style={s.tips}>
+        <Tip icon="hand-left" text="Raise your hand to speak in class" />
+        <Tip icon="flash" text="Answer quizzes to climb the leaderboard" />
+        <Tip icon="headset" text="Keep earphones ready for clear sound" />
+      </View>
+      <Button title="Go back" kind="ghost" onPress={leave} style={{ alignSelf: "stretch" }} />
+    </DarkScreen>
+  );
+}
+
+function Tip({ icon, text }: { icon: IconName; text: string }) {
+  return (
+    <View style={s.tip}>
+      <Icon name={icon} size={18} color={N.accent} />
+      <T v="small" color="#E6E9F5" style={{ flex: 1, fontSize: 14 }}>
+        {text}
+      </T>
+    </View>
   );
 }
 
 function Ended({ id, title, canRate }: { id: string; title: string; canRate: boolean }) {
   return (
-    <SafeAreaView style={s.lobby}>
+    <DarkScreen>
       <View style={[s.lobbyIcon, { backgroundColor: C.green }]}>
         <Icon name="checkmark" size={44} color="#fff" />
       </View>
-      <T v="title" style={{ textAlign: "center" }}>
+      <T v="title" color="#fff" style={{ textAlign: "center" }}>
         Class finished
       </T>
-      <T v="small" style={{ textAlign: "center" }}>
+      <T v="small" color={N.muted} style={{ textAlign: "center" }}>
         {title}
       </T>
       {canRate ? (
         <View style={s.countdown}>
-          <T v="strong" style={{ textAlign: "center" }}>
+          <T v="strong" color="#fff" style={{ textAlign: "center" }}>
             How was your class?
           </T>
-          <RatingStars sessionId={id} value={null} size={34} />
+          <RatingStars sessionId={id} value={null} size={34} color={N.muted} />
         </View>
       ) : null}
+      <T v="small" color={N.muted} style={{ textAlign: "center" }}>
+        The recording and notes will be in Class videos.
+      </T>
       <Button title="Done" onPress={leave} style={{ alignSelf: "stretch" }} />
-    </SafeAreaView>
+    </DarkScreen>
   );
 }
 
@@ -330,9 +369,13 @@ function Room({ id, title }: { id: string; title: string }) {
 }
 
 const s = StyleSheet.create({
-  lobby: { flex: 1, backgroundColor: C.bg, alignItems: "center", justifyContent: "center", padding: 28, gap: 12 },
-  lobbyIcon: { width: 88, height: 88, borderRadius: 44, backgroundColor: C.brand, alignItems: "center", justifyContent: "center", marginBottom: 8 },
-  countdown: { backgroundColor: C.brandSoft, borderRadius: 18, padding: 18, gap: 8, alignSelf: "stretch", alignItems: "center", marginVertical: 12 },
+  lobby: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 12 },
+  lobbyIcon: { width: 84, height: 84, borderRadius: 26, backgroundColor: C.brand, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  countdown: { backgroundColor: N.glass, borderWidth: 1, borderColor: N.line, borderRadius: 20, padding: 18, gap: 6, alignSelf: "stretch", alignItems: "center", marginVertical: 8 },
+  pill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(251,146,60,0.14)", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5, marginBottom: 4 },
+  pulseDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: N.accent },
+  tips: { alignSelf: "stretch", gap: 8, marginBottom: 8 },
+  tip: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: N.glass, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11 },
   tabs: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: C.roomLine },
   tab: { flex: 1, alignItems: "center", paddingVertical: 12, borderBottomWidth: 3, borderBottomColor: "transparent" },
   handBar: { paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.roomLine },

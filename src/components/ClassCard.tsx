@@ -10,7 +10,7 @@ import type { ClassSession, ClassStatus, Phase } from "@/lib/types";
 import { Button, Icon, T } from "./ui";
 
 /** Used only while the live status has not loaded. */
-function phaseFromClock(s: ClassSession): Phase {
+export function phaseFromClock(s: ClassSession): Phase {
   const start = Date.parse(s.startsAt);
   const now = serverNow();
   if (now > start + (s.durationMinutes + 60) * 60_000) return "ended";
@@ -98,7 +98,7 @@ export function ClassCard({ session, status }: { session: ClassSession; status?:
   );
 }
 
-export function RatingStars({ sessionId, value, size = 28 }: { sessionId: string; value: number | null; size?: number }) {
+export function RatingStars({ sessionId, value, size = 28, color }: { sessionId: string; value: number | null; size?: number; color?: string }) {
   const queryClient = useQueryClient();
   const rate = useMutation({
     mutationFn: (stars: number) => api(`/api/live/sessions/${sessionId}/rating`, { body: { stars } }),
@@ -113,7 +113,7 @@ export function RatingStars({ sessionId, value, size = 28 }: { sessionId: string
           <Icon name={n <= shown ? "star" : "star-outline"} size={size} color={C.gold} />
         </Pressable>
       ))}
-      <T v="small" style={{ marginLeft: 6 }}>
+      <T v="small" color={color} style={{ marginLeft: 6 }}>
         {shown ? "Thank you!" : "Rate this class"}
       </T>
     </View>

@@ -1,11 +1,11 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { openBrowserAsync } from "expo-web-browser";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { Card, Chip, Icon, Loading, Message, T } from "@/components/ui";
+import { Card, Chip, Icon, Loading, Message, Skeleton, T } from "@/components/ui";
 import { errorText } from "@/lib/api";
 import { useRecordings } from "@/lib/queries";
-import { C, subjectStyle } from "@/lib/theme";
+import { C, N, subjectStyle } from "@/lib/theme";
 import type { Recording } from "@/lib/types";
 import { openVideo } from "@/lib/video";
 
@@ -13,7 +13,16 @@ export default function RecordingsScreen() {
   const [subject, setSubject] = useState<string | null>(null);
   const list = useRecordings(subject);
 
-  if (list.isPending) return <Loading />;
+  if (list.isPending) {
+    return (
+      <View style={[s.list, { flexGrow: 0 }]}>
+        <Skeleton height={130} radius={22} />
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} height={92} radius={20} />
+        ))}
+      </View>
+    );
+  }
   if (list.isError) {
     return <Message icon="cloud-offline" title="Could not load class videos" text={errorText(list.error)} action={{ label: "Try again", onPress: () => void list.refetch() }} />;
   }
@@ -30,25 +39,54 @@ export default function RecordingsScreen() {
       onEndReached={() => void (list.hasNextPage && !list.isFetchingNextPage && list.fetchNextPage())}
       onEndReachedThreshold={0.5}
       ListHeaderComponent={
-        subjects.length > 1 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={s.bleedContent}>
-            <Chip label="All" selected={subject === null} onPress={() => setSubject(null)} />
-            {subjects.map((x) => (
-              <Chip key={x} label={x} selected={subject === x} onPress={() => setSubject(x)} />
-            ))}
-          </ScrollView>
-        ) : undefined
+        <View style={{ gap: 14 }}>
+          <LinearGradient colors={N.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.hero}>
+            <LinearGradient
+              colors={["rgba(249,115,22,0)", "rgba(249,115,22,0.22)"]}
+              start={{ x: 0.35, y: 0.65 }}
+              end={{ x: 1, y: 0 }}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            />
+            <View style={s.heroIcon}>
+              <Icon name="play" size={22} color="#fff" style={{ marginLeft: 2 }} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="heading" color="#fff">
+                Watch any class again
+              </T>
+              <T v="small" color={N.muted}>
+                {classes.length
+                  ? `${classes.length}${list.hasNextPage ? "+" : ""} ${classes.length === 1 && !list.hasNextPage ? "class" : "classes"} with recordings and notes`
+                  : "Recordings and notes from your live classes"}
+              </T>
+            </View>
+          </LinearGradient>
+          {subjects.length > 1 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={s.bleedContent}>
+              <Chip label="All" selected={subject === null} onPress={() => setSubject(null)} />
+              {subjects.map((x) => (
+                <Chip key={x} label={x} selected={subject === x} onPress={() => setSubject(x)} />
+              ))}
+            </ScrollView>
+          ) : null}
+        </View>
       }
       ListEmptyComponent={
         <Message icon="play-circle" title="No class videos yet" text="After each live class, its recording and notes show up here." />
       }
       ListFooterComponent={list.isFetchingNextPage ? <Loading /> : undefined}
-      renderItem={({ item }) => <RecordingCard item={item} />}
+      renderItem={renderItem}
+      initialNumToRender={6}
+      windowSize={7}
+      removeClippedSubviews
     />
   );
 }
 
-function RecordingCard({ item }: { item: Recording }) {
+const renderItem = ({ item }: { item: Recording }) => <RecordingCard item={item} />;
+
+const RecordingCard = memo(function RecordingCard({ item }: { item: Recording }) {
   const { colors, icon } = subjectStyle(item.subject);
   const play = () => openVideo({ title: item.title, url: item.recordingUrl, subtitle: `${item.subject} · ${item.dayLabel}` });
   return (
@@ -94,10 +132,12 @@ function RecordingCard({ item }: { item: Recording }) {
       ))}
     </Card>
   );
-}
+});
 
 const s = StyleSheet.create({
   list: { padding: 20, gap: 14, flexGrow: 1 },
+  hero: { flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 22, padding: 18, overflow: "hidden" },
+  heroIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.brand, alignItems: "center", justifyContent: "center" },
   bleed: { marginHorizontal: -20, marginBottom: 2, flexGrow: 0 },
   bleedContent: { gap: 8, paddingHorizontal: 20 },
   top: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12 },

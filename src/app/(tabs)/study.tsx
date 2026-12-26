@@ -4,7 +4,7 @@ import { openBrowserAsync } from "expo-web-browser";
 import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Card, Chip, Icon, Loading, Message, T } from "@/components/ui";
+import { Card, Chip, Icon, Loading, Message, Skeleton, T } from "@/components/ui";
 import { errorText, serverNow } from "@/lib/api";
 import { useDashboard, useProgram } from "@/lib/queries";
 import { C, subjectStyle } from "@/lib/theme";
@@ -19,7 +19,16 @@ export default function Study() {
   const enrollmentId = picked ?? enrollments.find((e) => e.batchId === dashboard.data?.selectedBatchId)?.enrollmentId ?? null;
   const program = useProgram(enrollmentId);
 
-  if (dashboard.isPending) return <Loading />;
+  if (dashboard.isPending) {
+    return (
+      <View style={{ flex: 1, padding: 20, paddingTop: 72, gap: 14 }}>
+        <Skeleton height={30} width="40%" radius={8} />
+        <Skeleton height={44} radius={14} />
+        <Skeleton height={140} radius={20} />
+        <Skeleton height={140} radius={20} />
+      </View>
+    );
+  }
   if (dashboard.isError) {
     return (
       <Message icon="cloud-offline" title="Could not load your programs" text={errorText(dashboard.error)} action={{ label: "Try again", onPress: () => void dashboard.refetch() }} />
@@ -145,7 +154,7 @@ function ProgramContent({ enrollmentId, program }: { enrollmentId: string; progr
                   <T v="title" color="#fff">
                     {t.name.charAt(0)}
                   </T>
-                  {/^https?:/.test(t.imageUrl) ? <Image source={t.imageUrl} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+                  {/^https?:/.test(t.imageUrl) ? <Image source={t.imageUrl} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} /> : null}
                 </View>
                 <T v="strong" numberOfLines={1}>
                   {t.name}

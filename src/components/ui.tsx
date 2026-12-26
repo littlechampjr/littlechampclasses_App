@@ -1,7 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import type { ComponentProps, ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type TextProps, type ViewStyle } from "react-native";
-import { C, F } from "@/lib/theme";
+import { router, type Href } from "expo-router";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View, type DimensionValue, type StyleProp, type TextProps, type ViewStyle } from "react-native";
+import { C, F, N } from "@/lib/theme";
 
 const variants = StyleSheet.create({
   title: { fontFamily: F.extra, fontSize: 24, lineHeight: 31, color: C.ink },
@@ -29,7 +30,8 @@ export function Button({
 }: {
   title: string;
   onPress: () => void;
-  kind?: "primary" | "outline" | "danger";
+  /** `ghost` is the outline button for dark sections. */
+  kind?: "primary" | "outline" | "danger" | "ghost";
   icon?: IconName;
   busy?: boolean;
   disabled?: boolean;
@@ -48,6 +50,7 @@ export function Button({
         kind === "primary" && { backgroundColor: C.brand },
         kind === "danger" && { backgroundColor: C.red },
         kind === "outline" && { borderWidth: 1.5, borderColor: C.brand, backgroundColor: C.card },
+        kind === "ghost" && { borderWidth: 1.5, borderColor: N.line, backgroundColor: N.glass },
         off && { opacity: 0.5 },
         pressed && { transform: [{ scale: 0.98 }], opacity: 0.9 },
         style,
@@ -84,6 +87,58 @@ export function Loading() {
   return (
     <View style={s.center}>
       <ActivityIndicator size="large" color={C.brand} />
+    </View>
+  );
+}
+
+/** A soft pulsing block shown in place of content while it loads, so the screen keeps its shape. */
+export function Skeleton({
+  height,
+  width = "100%",
+  radius = 16,
+  dark = false,
+  style,
+}: {
+  height: number;
+  width?: DimensionValue;
+  radius?: number;
+  dark?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const [pulse] = useState(() => new Animated.Value(0.55));
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.55, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  return (
+    <Animated.View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[{ height, width, borderRadius: radius, backgroundColor: dark ? N.glassStrong : "#EFE8E0", opacity: pulse }, style]}
+    />
+  );
+}
+
+/** A section title with an optional link on the right. */
+export function SectionHeader({ title, action, to, color = C.ink }: { title: string; action?: string; to?: Href; color?: string }) {
+  return (
+    <View style={s.sectionHeader}>
+      <T v="heading" color={color} style={{ flex: 1 }}>
+        {title}
+      </T>
+      {action && to ? (
+        <Pressable hitSlop={8} accessibilityRole="button" onPress={() => router.navigate(to)}>
+          <T v="strong" color={C.brandDark}>
+            {action}
+          </T>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -159,5 +214,6 @@ const s = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 4,
   },
+  sectionHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
   error: { flexDirection: "row", gap: 8, backgroundColor: C.redSoft, borderRadius: 12, padding: 12, alignItems: "center" },
 });

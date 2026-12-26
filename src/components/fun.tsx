@@ -121,7 +121,7 @@ function Poster({ video, style, iconSize, playSize = 44 }: { video: FunVideo; st
   return (
     <LinearGradient colors={colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[style, { overflow: "hidden" }]}>
       <Icon name={icon} size={iconSize} color="rgba(255,255,255,0.2)" style={{ position: "absolute", right: -10, bottom: -10 }} />
-      {video.thumbnailUrl ? <Image source={video.thumbnailUrl} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+      {video.thumbnailUrl ? <Image source={video.thumbnailUrl} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" transition={150} recyclingKey={video.id} /> : null}
       <View style={[s.play, { width: playSize, height: playSize, borderRadius: playSize / 2 }]}>
         <Icon name="play" size={playSize * 0.45} color={C.brandDark} style={{ marginLeft: 3 }} />
       </View>
