@@ -1,4 +1,4 @@
-import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as SecureStore from "expo-secure-store";
 import { useCallback } from "react";
 import { api } from "./api";
@@ -9,11 +9,16 @@ import type {
   Course,
   Dashboard,
   Doubt,
+  FunVideo,
+  FunZone,
   Leaderboard,
   Meeting,
   Notice,
   Program,
   Progress,
+  Recordings,
+  ReportCard,
+  Streak,
   TestSummary,
   WeekSchedule,
 } from "./types";
@@ -131,3 +136,30 @@ export function useMarkNoticesSeen() {
     [key, queryClient],
   );
 }
+
+export const useStreak = () =>
+  useQuery({ queryKey: ["streak"], queryFn: () => api<Streak>("/api/learn/streak"), staleTime: 60_000 });
+
+export const useFunZone = () => useQuery({ queryKey: ["fun-zone"], queryFn: () => api<FunZone>("/api/learn/fun-zone") });
+
+export const useFunVideos = (kind: FunVideo["kind"]) =>
+  useQuery({
+    queryKey: ["fun-videos", kind],
+    queryFn: async () => (await api<{ videos: FunVideo[] }>(`/api/learn/videos?kind=${kind}`)).videos,
+  });
+
+export const useReportCard = (batchId: string | null, weekOffset: number) =>
+  useQuery({
+    queryKey: ["report-card", batchId, weekOffset],
+    queryFn: () => api<ReportCard>(`/api/learn/report-card?weekOffset=${weekOffset}${batchId ? `&batchId=${batchId}` : ""}`),
+    placeholderData: keepPreviousData,
+  });
+
+export const useRecordings = (subject: string | null) =>
+  useInfiniteQuery({
+    queryKey: ["recordings", subject],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      api<Recordings>(`/api/learn/recordings?page=${pageParam}${subject ? `&subject=${encodeURIComponent(subject)}` : ""}`),
+    getNextPageParam: (last, all) => (last.hasMore ? all.length + 1 : undefined),
+  });

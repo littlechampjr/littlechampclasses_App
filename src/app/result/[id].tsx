@@ -22,6 +22,8 @@ export default function Result() {
   });
   useEffect(() => {
     void queryClient.invalidateQueries({ queryKey: ["progress"] });
+    void queryClient.invalidateQueries({ queryKey: ["fun-zone"] });
+    void queryClient.invalidateQueries({ queryKey: ["streak"] });
   }, [queryClient]);
   if (q.isPending) return <Loading />;
   if (q.isError) {
@@ -71,7 +73,7 @@ export default function Result() {
           {x.explanation ? <T v="small">{x.explanation}</T> : null}
         </Card>
       ))}
-      <Button title="Done" onPress={() => router.dismissTo("/tests")} />
+      <Button title="Done" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} />
     </ScrollView>
   );
 }

@@ -1,31 +1,41 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { router, type Href } from "expo-router";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, Share, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ClassCard } from "@/components/ClassCard";
-import { Button, Card, Icon, Loading, Message, T, type IconName } from "@/components/ui";
-import { SITE_URL, errorText, rupees } from "@/lib/api";
-import { useClassStatuses, useCourses, useDashboard, useNotices, useProgress, useUpcomingSessions } from "@/lib/queries";
+import { BiteTile, ChallengeCard } from "@/components/fun";
+import { Card, Icon, Loading, Message, T, type IconName } from "@/components/ui";
+import { SITE_URL, errorText, rupees, serverNow } from "@/lib/api";
+import { useClassStatuses, useCourses, useDashboard, useFunZone, useNotices, useProgress, useStreak, useUpcomingSessions } from "@/lib/queries";
 import { useSession } from "@/lib/session";
 import { C, subjectStyle } from "@/lib/theme";
 import type { Course } from "@/lib/types";
 
+const sameDay = (iso: string, now: Date) => new Date(iso).toDateString() === now.toDateString();
+
 export default function Home() {
   const { user } = useSession();
   const queryClient = useQueryClient();
+  const { width } = useWindowDimensions();
   const dashboard = useDashboard();
   const progress = useProgress();
   const courses = useCourses();
   const notices = useNotices();
+  const streak = useStreak();
   const sessions = useUpcomingSessions();
   const statuses = useClassStatuses(sessions.map((s) => s.id));
+  const enrolled = Boolean(dashboard.data?.hasPurchases);
+  const fun = useFunZone();
 
   const phase = (id: string) => statuses.data?.[id]?.phase;
-  const next =
-    sessions.find((s) => phase(s.id) === "live") ??
-    sessions.find((s) => phase(s.id) === "lobby") ??
-    sessions.find((s) => phase(s.id) !== "ended");
+  const now = new Date(serverNow());
+  const rank = (id: string) => ({ live: 0, lobby: 1, upcoming: 2, ended: 3 })[phase(id) ?? "upcoming"];
+  const today = sessions.filter((x) => sameDay(x.startsAt, now)).sort((a, b) => rank(a.id) - rank(b.id));
+  const later = sessions.find((x) => !sameDay(x.startsAt, now) && Date.parse(x.startsAt) > now.getTime());
+  const owned = new Set((dashboard.data?.enrollments ?? []).map((e) => e.courseTitle));
+  const moreCourses = (courses.data ?? []).filter((c) => !owned.has(c.title) && !owned.has(c.marketingTitle));
+  const cardWidth = today.length > 1 ? width - 64 : width - 40;
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
@@ -33,7 +43,14 @@ export default function Home() {
     void notices.refetch();
     void statuses.refetch();
     void courses.refetch();
+    void streak.refetch();
+    void fun.refetch();
   };
+
+  const invite = () =>
+    void Share.share({
+      message: `${user?.childName.split(" ")[0] ?? "We"} learn${user?.childName ? "s" : ""} with live classes on Little Champ Junior. Join us and try a live demo class: ${SITE_URL}`,
+    });
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
@@ -50,6 +67,20 @@ export default function Home() {
               Class {user?.childGrade} · Ready to learn?
             </T>
           </View>
+          {streak.data ? (
+            <Pressable
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel={`${streak.data.current} day learning streak`}
+              style={[s.streak, streak.data.activeToday && { backgroundColor: "#FFE4CC" }]}
+              onPress={() => router.navigate("/fun")}
+            >
+              <Icon name={streak.data.activeToday ? "flame" : "flame-outline"} size={20} color={C.brand} />
+              <T v="strong" color={C.brandDark}>
+                {streak.data.current}
+              </T>
+            </Pressable>
+          ) : null}
           <Pressable
             hitSlop={8}
             style={s.bell}
@@ -73,19 +104,40 @@ export default function Home() {
           <Loading />
         ) : dashboard.isError ? (
           <Message icon="cloud-offline" title="Could not load your classes" text={errorText(dashboard.error)} action={{ label: "Try again", onPress: refresh }} />
-        ) : next ? (
+        ) : today.length > 0 ? (
           <View style={{ gap: 12 }}>
             <View style={s.row}>
-              <T v="heading">{phase(next.id) === "live" ? "Happening now" : "Next class"}</T>
-              <T v="small">{next.dayLabel}</T>
+              <T v="heading">{phase(today[0]!.id) === "live" ? "Happening now" : "Today's classes"}</T>
+              <Pressable hitSlop={8} accessibilityRole="button" onPress={() => router.navigate("/classes")}>
+                <T v="strong" color={C.brandDark}>
+                  Full timetable
+                </T>
+              </Pressable>
             </View>
-            <ClassCard session={next} status={statuses.data?.[next.id]} />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              snapToInterval={cardWidth + 12}
+              decelerationRate="fast"
+              style={s.bleed}
+              contentContainerStyle={s.bleedContent}
+            >
+              {today.map((x) => (
+                <View key={x.id} style={{ width: cardWidth }}>
+                  <ClassCard session={x} status={statuses.data?.[x.id]} />
+                </View>
+              ))}
+            </ScrollView>
           </View>
-        ) : dashboard.data.hasPurchases ? (
-          <Card style={{ gap: 12 }}>
-            <T v="heading">No classes this week</T>
-            <T v="small">New classes will show here as soon as your teacher schedules them.</T>
-            <Button title="See past classes" kind="outline" onPress={() => router.push("/classes")} />
+        ) : enrolled ? (
+          <Card style={s.noClass}>
+            <Icon name="sunny" size={34} color={C.gold} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <T v="heading">No class today</T>
+              <T v="small" color={C.ink}>
+                {later ? `Next: ${later.title} · ${later.dayLabel ?? ""} ${later.startsAtLabel}` : "Enjoy a Quick Bite or today's challenge below!"}
+              </T>
+            </View>
           </Card>
         ) : (
           <Card style={{ gap: 8, backgroundColor: C.brandSoft, borderColor: "#FBD5B5" }}>
@@ -96,15 +148,45 @@ export default function Home() {
           </Card>
         )}
 
-        {dashboard.data?.hasPurchases ? (
-          <View style={s.shortcuts}>
-            <Shortcut icon="help-buoy" color={C.sky} label="Ask a doubt" to="/doubts" />
-            <Shortcut icon="trophy" color={C.gold} label="Leaderboard" to="/leaderboard" />
-            <Shortcut icon="people" color={C.green} label="Parent meeting" to="/meetings" />
+        {enrolled ? (
+          <View style={{ gap: 12 }}>
+            <T v="heading">Study</T>
+            <View style={s.shortcuts}>
+              <Shortcut icon="play-circle" color={C.green} label="Class videos" to="/recordings" />
+              <Shortcut icon="book" color={C.sky} label="Notes" to="/study" />
+              <Shortcut icon="ribbon" color="#7C3AED" label="Report card" to="/report-card" />
+              <Shortcut icon="document-text" color={C.brand} label="Tests" to="/tests" />
+            </View>
+            <View style={s.shortcuts}>
+              <Shortcut icon="help-buoy" color={C.sky} label="Ask a doubt" to="/doubts" />
+              <Shortcut icon="trophy" color={C.gold} label="Leaderboard" to="/leaderboard" />
+              <Shortcut icon="people" color={C.green} label="Parent meeting" to="/meetings" />
+            </View>
           </View>
         ) : null}
 
-        {progress.data && dashboard.data?.hasPurchases ? (
+        {fun.data ? (
+          <View style={{ gap: 12 }}>
+            <View style={s.row}>
+              <T v="heading">Fun Zone</T>
+              <Pressable hitSlop={8} accessibilityRole="button" onPress={() => router.navigate("/fun")}>
+                <T v="strong" color={C.brandDark}>
+                  Open
+                </T>
+              </Pressable>
+            </View>
+            <ChallengeCard challenge={fun.data.todayChallenge} />
+            {fun.data.bites.length > 0 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={s.bleedContent}>
+                {fun.data.bites.slice(0, 8).map((v) => (
+                  <BiteTile key={v.id} video={v} width={116} />
+                ))}
+              </ScrollView>
+            ) : null}
+          </View>
+        ) : null}
+
+        {progress.data && enrolled ? (
           <View style={{ gap: 12 }}>
             <T v="heading">This is how you are doing</T>
             <View style={s.stats}>
@@ -121,16 +203,29 @@ export default function Home() {
           </View>
         ) : null}
 
-        {courses.data?.length ? (
+        {moreCourses.length ? (
           <View style={{ gap: 12 }}>
-            <T v="heading">Programs</T>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ gap: 12, paddingHorizontal: 20 }}>
-              {courses.data.map((c) => (
+            <T v="heading">{enrolled ? "More programs" : "Programs"}</T>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={s.bleedContent}>
+              {moreCourses.map((c) => (
                 <CourseTile key={c.id} course={c} />
               ))}
             </ScrollView>
           </View>
         ) : null}
+
+        <Pressable accessibilityRole="button" style={({ pressed }) => pressed && { opacity: 0.9 }} onPress={invite}>
+          <Card style={s.invite}>
+            <View style={s.inviteIcon}>
+              <Icon name="gift" size={26} color="#fff" />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T v="strong">Invite a friend</T>
+              <T v="small">Learning is more fun together. Share Little Champ Junior with a friend.</T>
+            </View>
+            <Icon name="share-social" size={22} color={C.brandDark} />
+          </Card>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -192,9 +287,15 @@ const s = StyleSheet.create({
   avatar: { width: 48, height: 48, borderRadius: 24 },
   bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.brandSoft, alignItems: "center", justifyContent: "center" },
   badge: { position: "absolute", top: -2, right: -2, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: C.red, alignItems: "center", justifyContent: "center" },
-  shortcuts: { flexDirection: "row", gap: 12 },
-  shortcut: { flex: 1, minHeight: 88, padding: 10, gap: 6, borderRadius: 18, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, alignItems: "center", justifyContent: "center" },
+  shortcuts: { flexDirection: "row", gap: 10 },
+  shortcut: { flex: 1, minHeight: 88, padding: 8, gap: 6, borderRadius: 18, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  bleed: { marginHorizontal: -20, flexGrow: 0 },
+  bleedContent: { gap: 12, paddingHorizontal: 20 },
+  streak: { flexDirection: "row", alignItems: "center", gap: 4, height: 40, paddingHorizontal: 12, borderRadius: 20, backgroundColor: C.brandSoft },
+  noClass: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#FFF8E1", borderColor: "#FDE7A9" },
+  invite: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#FFF4EC", borderColor: "#FBD5B5" },
+  inviteIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.brand, alignItems: "center", justifyContent: "center" },
   stats: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   stat: { flexBasis: "46%", flexGrow: 1, gap: 2 },
   tile: { width: 220, backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line, overflow: "hidden" },

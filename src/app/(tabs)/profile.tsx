@@ -2,10 +2,11 @@ import Constants from "expo-constants";
 import { router } from "expo-router";
 import { openBrowserAsync } from "expo-web-browser";
 import { useState } from "react";
-import { Alert, Linking, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, Share, StyleSheet, Switch, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Chip, ErrorText, Icon, T, type IconName } from "@/components/ui";
 import { SITE_URL, SUPPORT_PHONE, errorText } from "@/lib/api";
+import { setRemindersEnabled, useRemindersEnabled } from "@/lib/reminders";
 import { useSession } from "@/lib/session";
 import { C, F } from "@/lib/theme";
 
@@ -16,7 +17,20 @@ export default function Profile() {
   const [grade, setGrade] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reminders, setReminders] = useRemindersEnabled();
   if (!user) return null;
+
+  const toggleReminders = async (on: boolean) => {
+    setReminders(on);
+    const granted = await setRemindersEnabled(on);
+    if (on && !granted) {
+      setReminders(false);
+      Alert.alert("Notifications are off", "To get class reminders, allow notifications for Little Champ Junior in your phone settings.", [
+        { text: "Not now", style: "cancel" },
+        { text: "Open settings", onPress: () => void Linking.openSettings() },
+      ]);
+    }
+  };
 
   const save = async () => {
     setBusy(true);
@@ -95,10 +109,31 @@ export default function Profile() {
         </Card>
 
         <Card style={{ paddingVertical: 4 }}>
+          <Row icon="ribbon" label="Weekly report card" onPress={() => router.push("/report-card")} />
+          <View style={[s.link, { borderBottomWidth: 1, borderBottomColor: C.line }]}>
+            <Icon name="notifications" size={20} color={C.brand} />
+            <View style={{ flex: 1 }}>
+              <T v="strong">Class reminders</T>
+              <T v="small">15 minutes before every live class</T>
+            </View>
+            <Switch
+              accessibilityLabel="Class reminders"
+              value={Boolean(reminders)}
+              disabled={reminders === null}
+              onValueChange={(on) => void toggleReminders(on)}
+              trackColor={{ true: C.brand, false: C.line }}
+              thumbColor="#fff"
+            />
+          </View>
           <Row icon="help-buoy" label="Ask a doubt" onPress={() => router.push("/doubts")} />
           <Row icon="people" label="Parent-teacher meeting" onPress={() => router.push("/meetings")} />
           <Row icon="call" label="Talk to us" onPress={() => void Linking.openURL(`tel:+91${SUPPORT_PHONE}`)} />
           <Row icon="chatbubble-ellipses" label="Share feedback" onPress={() => router.push("/feedback")} />
+          <Row
+            icon="gift"
+            label="Invite a friend"
+            onPress={() => void Share.share({ message: `We learn with live classes on Little Champ Junior. Try a live demo class: ${SITE_URL}` })}
+          />
           <Row icon="document-text" label="Terms of use" onPress={() => void openBrowserAsync(`${SITE_URL}/policies/terms`)} />
           <Row icon="shield-checkmark" label="Privacy policy" onPress={() => void openBrowserAsync(`${SITE_URL}/policies/privacy`)} last />
         </Card>

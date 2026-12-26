@@ -186,3 +186,92 @@ export type Meeting = {
 
 type Rank = { rank: number; userId: string; name: string; correct: number; attempted: number };
 export type Leaderboard = { totalPolls: number; top: Rank[]; me: Rank | null };
+
+export type Streak = {
+  current: number;
+  best: number;
+  activeToday: boolean;
+  minutesToday: number;
+  minutesNeeded: number;
+  week: { ymd: string; weekdayShort: string; active: boolean; isToday: boolean }[];
+};
+
+export type FunVideo = {
+  id: string;
+  kind: "bite" | "wonder";
+  title: string;
+  subject: string;
+  videoUrl: string;
+  thumbnailUrl: string;
+  durationSec: number;
+  publishedAt: string;
+};
+
+export type Challenge = {
+  id: string;
+  title: string;
+  subject: string;
+  day: string;
+  isToday: boolean;
+  questionCount: number;
+  durationMins: number;
+  done: boolean;
+  bestAccuracyPct: number | null;
+  bestAttemptId: string | null;
+};
+
+export type FunZone = {
+  streak: Streak;
+  bites: FunVideo[];
+  wonderOfTheDay: FunVideo | null;
+  moreWonders: FunVideo[];
+  todayChallenge: Challenge | null;
+  challenges: Challenge[];
+};
+
+type SubjectRow<T> = T & { subject: string };
+export type ReportCard = {
+  batch: { batchId: string; label: string };
+  batches: { batchId: string; label: string }[];
+  weekOffset: number;
+  canGoBack: boolean;
+  weekLabel: string;
+  quizzes: {
+    asked: number;
+    answered: number;
+    correct: number;
+    accuracyPct: number;
+    classAccuracyPct: number;
+    bySubject: SubjectRow<{ asked: number; answered: number; correct: number; accuracyPct: number }>[];
+  };
+  learningTime: {
+    totalMinutes: number;
+    avgMinutesPerDay: number;
+    goalMinutes: number;
+    goalDays: number;
+    goalPct: number;
+    byDay: { ymd: string; weekdayShort: string; dateLabel: string; minutes: number }[];
+  };
+  attendance: {
+    held: number;
+    attended: number;
+    presentPct: number;
+    classPresentPct: number;
+    bySubject: SubjectRow<{ held: number; attended: number; presentPct: number }>[];
+  };
+  engagement: { chatMessages: number; handsRaised: number; cameOnStage: number };
+  testsTaken: number;
+};
+
+export type Recording = {
+  id: string;
+  title: string;
+  subject: string;
+  teacherName: string;
+  startsAt: string;
+  dayLabel: string;
+  durationLabel: string;
+  recordingUrl: string;
+  attachments: { title: string; url: string }[];
+};
+export type Recordings = { subjects: string[]; classes: Recording[]; hasMore: boolean };

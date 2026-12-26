@@ -9,6 +9,7 @@ import { AppState, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Message } from "@/components/ui";
 import { ApiError } from "@/lib/api";
+import { useReminderTaps } from "@/lib/reminders";
 import { SessionProvider, useSession } from "@/lib/session";
 import { C, F } from "@/lib/theme";
 
@@ -63,7 +64,11 @@ function Screens() {
       </View>
     );
   }
-  const ready = Boolean(user?.profileComplete);
+  return <Navigator ready={Boolean(user?.profileComplete)} signedIn={Boolean(user)} />;
+}
+
+function Navigator({ ready, signedIn }: { ready: boolean; signedIn: boolean }) {
+  useReminderTaps(ready);
   return (
     <>
       <StatusBar style="dark" />
@@ -87,15 +92,19 @@ function Screens() {
           <Stack.Screen name="notices" options={{ title: "Notices" }} />
           <Stack.Screen name="meetings" options={{ title: "Parent-teacher meeting" }} />
           <Stack.Screen name="leaderboard" options={{ title: "Leaderboard" }} />
+          <Stack.Screen name="tests" options={{ title: "Practice tests" }} />
+          <Stack.Screen name="report-card" options={{ title: "Report card" }} />
+          <Stack.Screen name="recordings" options={{ title: "Class videos" }} />
+          <Stack.Screen name="fun-videos" options={{ title: "Quick Bites" }} />
           <Stack.Screen name="test/[id]" options={{ title: "Test" }} />
           <Stack.Screen name="attempt/[id]" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="result/[id]" options={{ title: "Your result" }} />
           <Stack.Screen name="course/[slug]" options={{ title: "Program" }} />
         </Stack.Protected>
-        <Stack.Protected guard={!user}>
+        <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ headerShown: false }} />
         </Stack.Protected>
-        <Stack.Protected guard={Boolean(user) && !ready}>
+        <Stack.Protected guard={signedIn && !ready}>
           <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         </Stack.Protected>
       </Stack>

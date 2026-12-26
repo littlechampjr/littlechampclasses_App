@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { Card, Icon, Loading, Message, T } from "@/components/ui";
 import { errorText } from "@/lib/api";
 import { useTests } from "@/lib/queries";
@@ -13,20 +12,16 @@ export default function Tests() {
     return <Message icon="cloud-offline" title="Could not load tests" text={errorText(tests.error)} action={{ label: "Try again", onPress: () => void tests.refetch() }} />;
   }
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1 }}>
-      <FlatList
+    <FlatList
         data={tests.data}
         keyExtractor={(t) => t.id}
         contentContainerStyle={s.list}
         onRefresh={() => void tests.refetch()}
         refreshing={tests.isRefetching}
         ListHeaderComponent={
-          <View style={{ marginBottom: 4 }}>
-            <T v="title">Practice tests</T>
-            <T v="small" style={{ fontSize: 14 }}>
-              Short tests to check what you have learned
-            </T>
-          </View>
+          <T v="small" style={{ fontSize: 14, marginBottom: 4 }}>
+            Short tests to check what you have learned
+          </T>
         }
         ListEmptyComponent={<Message icon="trophy" title="No tests yet" text="New tests will show up here." />}
         renderItem={({ item }) => (
@@ -49,8 +44,7 @@ export default function Tests() {
             </Card>
           </Pressable>
         )}
-      />
-    </SafeAreaView>
+    />
   );
 }
 
