@@ -23,7 +23,8 @@
       "blockedPermissions": [
         "android.permission.CAMERA",
         "android.permission.SYSTEM_ALERT_WINDOW"
-      ]
+      ],
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -58,7 +59,8 @@
           "color": "#F97316",
           "enableRemoteNotifications": false
         }
-      ]
+      ],
+      "./plugins/withReleaseSigning"
     ],
     "experiments": {
       "typedRoutes": true
