@@ -43,6 +43,9 @@ export default function CourseScreen() {
       if (e instanceof PaymentCancelled) Alert.alert("Payment not completed", "You have not been enrolled. You can try again any time.");
       else if (e instanceof ApiError && e.status === 0)
         Alert.alert("We are checking your payment", "Your internet dropped. If money was taken, your class will appear in a few minutes. Please do not pay again.");
+      // 503 is the server's payment setup, not something a parent can fix: keep its wording out of the app.
+      else if (e instanceof ApiError && e.status === 503)
+        Alert.alert("Booking is paused", "Online payment is not available right now. Please try again in a few minutes, or call us to book.");
       else Alert.alert("Could not book", errorText(e));
     },
   });
@@ -56,7 +59,8 @@ export default function CourseScreen() {
   const open = c.batches.filter((b) => Date.parse(b.endsAt) > serverNow());
   const batch = open.find((b) => b.id === picked) ?? open[0];
   const forSale = (full || c.bookDemoEnabled) && batch;
-  const enrolled = dashboard.data?.enrollments.some((e) => e.batchId === batch?.id);
+  // Any batch of this program counts: a child in batch B must not be offered batch A again.
+  const enrolled = dashboard.data?.enrollments.some((e) => e.courseId === c.id || e.batchId === batch?.id);
   const price = coupon ? coupon.finalAmountPaise / 100 : pricing.data ? pricing.data.basePayablePaise / 100 : c.priceRupees;
   const wasPrice = coupon && pricing.data ? pricing.data.basePayablePaise / 100 : c.compareAtPriceRupees;
 

@@ -23,7 +23,7 @@ export default function Feedback() {
           additionalFeedback: other.trim(),
         },
       }),
-    onSuccess: () => Alert.alert("Thank you!", "Your message has reached our team.", [{ text: "Done", onPress: () => router.back() }]),
+    onSuccess: () => Alert.alert("Thank you!", "Your message has reached our team.", [{ text: "Done", onPress: () => (router.canGoBack() ? router.back() : router.replace("/profile")) }]),
   });
 
   return (

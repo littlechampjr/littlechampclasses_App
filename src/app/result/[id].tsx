@@ -24,6 +24,7 @@ export default function Result() {
     void queryClient.invalidateQueries({ queryKey: ["progress"] });
     void queryClient.invalidateQueries({ queryKey: ["fun-zone"] });
     void queryClient.invalidateQueries({ queryKey: ["streak"] });
+    void queryClient.invalidateQueries({ queryKey: ["tests"] });
   }, [queryClient]);
   if (q.isPending) return <Loading />;
   if (q.isError) {

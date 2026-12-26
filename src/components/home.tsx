@@ -85,7 +85,7 @@ export function NextClassHero({ session, status, isToday }: { session: ClassSess
       </T>
 
       <View style={s.metaRow}>
-        <Meta icon="time-outline" text={`${isToday ? "Today" : (session.dayLabel ?? "")} ${session.startsAtLabel}`.trim()} />
+        <Meta icon="time-outline" text={`${isToday ? "Today" : session.isTomorrow ? "Tomorrow" : (session.dayLabel ?? "")} ${session.startsAtLabel}`.trim()} />
         <Meta icon="hourglass-outline" text={session.durationLabel} />
       </View>
 

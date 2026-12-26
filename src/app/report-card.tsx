@@ -1,7 +1,8 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Card, Chip, Icon, Loading, Message, T, type IconName } from "@/components/ui";
-import { errorText } from "@/lib/api";
+import { ApiError, errorText } from "@/lib/api";
 import { useReportCard } from "@/lib/queries";
 import { C } from "@/lib/theme";
 import type { ReportCard } from "@/lib/types";
@@ -13,7 +14,16 @@ export default function ReportCardScreen() {
 
   if (card.isPending) return <Loading />;
   if (card.isError && !card.data) {
-    return <Message icon="document-text" title="No report card yet" text={errorText(card.error)} action={{ label: "Try again", onPress: () => void card.refetch() }} />;
+    // 404 means no program yet: offer programs, not a retry that can only fail again.
+    const noProgram = card.error instanceof ApiError && card.error.status === 404;
+    return (
+      <Message
+        icon="document-text"
+        title="No report card yet"
+        text={errorText(card.error)}
+        action={noProgram ? { label: "See programs", onPress: () => router.navigate("/") } : { label: "Try again", onPress: () => void card.refetch() }}
+      />
+    );
   }
   const r = card.data!;
   return (

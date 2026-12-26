@@ -39,6 +39,21 @@ export default function Tests() {
                 <T v="small">
                   {item.questionCount} questions · {item.durationMins} min · {item.totalMarks} marks
                 </T>
+                {item.attemptsCount > 0 ? (
+                  <View style={s.tag}>
+                    <Icon name="checkmark-circle" size={14} color={C.green} />
+                    <T v="small" color={C.green} style={{ fontSize: 12 }}>
+                      {item.attemptsCount === 1 ? "Attempted once" : `Attempted ${item.attemptsCount} times`} · Take again
+                    </T>
+                  </View>
+                ) : item.recommended ? (
+                  <View style={s.tag}>
+                    <Icon name="star" size={14} color={C.brandDark} />
+                    <T v="small" color={C.brandDark} style={{ fontSize: 12 }}>
+                      Recommended for you
+                    </T>
+                  </View>
+                ) : null}
               </View>
               <Icon name="chevron-forward" size={20} color={C.muted} />
             </Card>
@@ -51,5 +66,6 @@ export default function Tests() {
 const s = StyleSheet.create({
   list: { padding: 20, gap: 12, flexGrow: 1 },
   card: { flexDirection: "row", alignItems: "center", gap: 14 },
+  tag: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
   badge: { width: 48, height: 48, borderRadius: 14, backgroundColor: C.brandSoft, alignItems: "center", justifyContent: "center" },
 });

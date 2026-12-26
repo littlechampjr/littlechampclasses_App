@@ -1,10 +1,10 @@
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import { openBrowserAsync } from "expo-web-browser";
 import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Card, Chip, Icon, Loading, Message, Skeleton, T } from "@/components/ui";
+import { Card, Chip, Icon, Loading, Message, Skeleton, T, type IconName } from "@/components/ui";
 import { errorText, serverNow } from "@/lib/api";
 import { useDashboard, useProgram } from "@/lib/queries";
 import { C, subjectStyle } from "@/lib/theme";
@@ -61,6 +61,12 @@ export default function Study() {
         ) : (
           <T v="small">{enrollments[0]?.courseTitle}</T>
         )}
+        <View style={s.quick}>
+          <Quick icon="play-circle" color={C.green} label="Class videos" to="/recordings" />
+          <Quick icon="document-text" color={C.brand} label="Tests" to="/tests" />
+          <Quick icon="ribbon" color="#7C3AED" label="Report card" to="/report-card" />
+          <Quick icon="trophy" color={C.gold} label="Leaderboard" to="/leaderboard" />
+        </View>
         {program.isPending ? (
           <Loading />
         ) : program.isError ? (
@@ -178,6 +184,17 @@ function ProgramContent({ enrollmentId, program }: { enrollmentId: string; progr
   );
 }
 
+function Quick({ icon, color, label, to }: { icon: IconName; color: string; label: string; to: Href }) {
+  return (
+    <Pressable accessibilityRole="button" style={({ pressed }) => [s.quickItem, pressed && { opacity: 0.8 }]} onPress={() => router.push(to)}>
+      <Icon name={icon} size={24} color={color} />
+      <T v="small" color={C.ink} style={{ textAlign: "center", fontSize: 12 }} numberOfLines={1}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
 function Faq({ question, answer }: { question: string; answer: string }) {
   const [open, setOpen] = useState(false);
   return (
@@ -204,6 +221,8 @@ const s = StyleSheet.create({
   bleedContent: { gap: 8, paddingHorizontal: 20 },
   row: { flexDirection: "row", alignItems: "center", gap: 14 },
   badge: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  quick: { flexDirection: "row", gap: 8 },
+  quickItem: { flex: 1, minHeight: 76, padding: 6, gap: 4, borderRadius: 16, borderWidth: 1, borderColor: C.line, backgroundColor: C.card, alignItems: "center", justifyContent: "center" },
   link: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 36 },
   teacher: { width: 150, alignItems: "center", gap: 4 },
   face: { width: 72, height: 72, borderRadius: 36, backgroundColor: C.brand, alignItems: "center", justifyContent: "center", overflow: "hidden", marginBottom: 4 },

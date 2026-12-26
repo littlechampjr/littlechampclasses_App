@@ -28,6 +28,8 @@ export default function Classes() {
     days.find((d) => d.sessions.length > 0) ??
     days[0];
 
+  const weekEmpty = days.every((d) => d.sessions.length === 0);
+
   const changeWeek = (by: number) => {
     setWeekOffset((w) => w + by);
     setPickedDay(null);
@@ -150,7 +152,8 @@ export default function Classes() {
           <Message
             icon="sunny"
             title={pick ? `No ${pick} class on this day` : "No class on this day"}
-            text="Days with a dot have a class."
+            text={weekEmpty ? "No classes this week. Your next classes may be in the coming week." : "Days with a dot have a class."}
+            action={weekEmpty && weekOffset >= 0 ? { label: "See next week", onPress: () => changeWeek(1) } : undefined}
           />
         )}
       </ScrollView>

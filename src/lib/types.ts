@@ -17,6 +17,7 @@ export type ClassSession = {
   durationLabel: string;
   teacherName: string;
   dayLabel?: string;
+  isTomorrow?: boolean;
   /** Set only for a class held on Google Meet instead of in the app. */
   meetUrl?: string;
 };
@@ -24,6 +25,7 @@ export type ClassSession = {
 export type Enrollment = {
   enrollmentId: string;
   batchId: string;
+  courseId: string;
   courseTitle: string;
   batchCode: string;
   dateRangeLabel: string;

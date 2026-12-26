@@ -23,7 +23,7 @@ export default function AttemptScreen() {
 
   if (q.isPending || finished) return <Loading />;
   if (q.isError || "finalized" in q.data) {
-    return <Message icon="alert-circle" title="Could not open this test" text={errorText(q.error)} action={{ label: "Go back", onPress: () => router.back() }} />;
+    return <Message icon="alert-circle" title="Could not open this test" text={errorText(q.error)} action={{ label: "Go back", onPress: () => (router.canGoBack() ? router.back() : router.replace("/")) }} />;
   }
   return <Paper id={id} data={q.data} onDone={showResult} />;
 }
@@ -85,7 +85,7 @@ function Paper({ id, data, onDone }: { id: string; data: Attempt; onDone: () => 
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       Alert.alert("Leave the test?", "The timer keeps running and answers you have not submitted are lost.", [
         { text: "Stay", style: "cancel" },
-        { text: "Leave", style: "destructive", onPress: () => router.back() },
+        { text: "Leave", style: "destructive", onPress: () => (router.canGoBack() ? router.back() : router.replace("/")) },
       ]);
       return true;
     });

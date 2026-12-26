@@ -45,8 +45,10 @@ export default function Home() {
   const upcoming = laterAll.filter((x) => x.id !== hero?.id && (!subject || x.subject === subject)).slice(0, 5);
 
   const { demos, programs } = useMemo(() => {
-    const owned = new Set((dashboard.data?.enrollments ?? []).map((e) => e.courseTitle));
-    const rest = (courses.data ?? []).filter((c) => !owned.has(c.title) && !owned.has(c.marketingTitle));
+    const enrollments = dashboard.data?.enrollments ?? [];
+    const ownedIds = new Set(enrollments.map((e) => e.courseId));
+    const owned = new Set(enrollments.map((e) => e.courseTitle));
+    const rest = (courses.data ?? []).filter((c) => !ownedIds.has(c.id) && !owned.has(c.title) && !owned.has(c.marketingTitle));
     return { demos: rest.filter((c) => !c.purchaseFlow && c.bookDemoEnabled), programs: rest.filter((c) => c.purchaseFlow) };
   }, [courses.data, dashboard.data?.enrollments]);
   const demoPrice = demos.length ? Math.min(...demos.map((d) => d.priceRupees)) : null;
