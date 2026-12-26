@@ -12,7 +12,7 @@ const variants = StyleSheet.create({
 });
 
 export function T({ v = "body", color, style, ...rest }: TextProps & { v?: keyof typeof variants; color?: string }) {
-  return <Text maxFontSizeMultiplier={1.4} {...rest} style={[variants[v], color ? { color } : null, style]} />;
+  return <Text maxFontSizeMultiplier={1.25} {...rest} style={[variants[v], color ? { color } : null, style]} />;
 }
 
 export type IconName = ComponentProps<typeof Ionicons>["name"];
