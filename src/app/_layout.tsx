@@ -4,9 +4,10 @@ import { Stack } from "expo-router";
 import * as ScreenOrientation from "expo-screen-orientation";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { AppState, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { BrandIntro } from "@/components/BrandIntro";
 import { Message } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { useReminderTaps } from "@/lib/reminders";
@@ -14,6 +15,8 @@ import { SessionProvider, useSession } from "@/lib/session";
 import { C, F } from "@/lib/theme";
 
 void SplashScreen.preventAutoHideAsync();
+// No fade: the branded intro draws the same badge in the same place, so the hand-over is invisible.
+SplashScreen.setOptions({ fade: false });
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -47,13 +50,16 @@ export default function RootLayout() {
 
 function Screens() {
   const { status, user, retry } = useSession();
+  const [intro, setIntro] = useState(true);
+  const endIntro = useCallback(() => setIntro(false), []);
+  // The system splash hands over to the branded intro straight away; the intro waits for the session.
   useEffect(() => {
-    if (status !== "loading") void SplashScreen.hideAsync();
-  }, [status]);
+    void SplashScreen.hideAsync();
+  }, []);
 
-  if (status === "loading") return null;
+  let body: React.ReactNode = null;
   if (status === "offline") {
-    return (
+    body = (
       <View style={{ flex: 1, backgroundColor: C.bg }}>
         <Message
           icon="cloud-offline"
@@ -63,8 +69,15 @@ function Screens() {
         />
       </View>
     );
+  } else if (status !== "loading") {
+    body = <Navigator ready={Boolean(user?.profileComplete)} signedIn={Boolean(user)} />;
   }
-  return <Navigator ready={Boolean(user?.profileComplete)} signedIn={Boolean(user)} />;
+  return (
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      {body}
+      {intro ? <BrandIntro ready={status !== "loading"} onDone={endIntro} /> : null}
+    </View>
+  );
 }
 
 function Navigator({ ready, signedIn }: { ready: boolean; signedIn: boolean }) {

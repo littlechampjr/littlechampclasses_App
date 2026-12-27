@@ -30,7 +30,7 @@
         "android.permission.NFC",
         "android.permission.DUMP"
       ],
-      "versionCode": 4
+      "versionCode": 5
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -45,9 +45,9 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
-          "imageWidth": 260,
-          "backgroundColor": "#ffffff"
+          "image": "./assets/splash-mascot.png",
+          "imageWidth": 200,
+          "backgroundColor": "#FFFBF7"
         }
       ],
       [
